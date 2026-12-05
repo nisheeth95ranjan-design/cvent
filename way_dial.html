@@ -775,7 +775,7 @@ const ARROWS={in:["↓","IN"],out:["↑","OUT"],clockwise:["↻","CLOCKWISE"],an
 function moonNak(d){d=d||new Date();const days=(d.getTime()-Date.UTC(2000,0,1,12))/864e5;const L=(((218.316+13.176396*days)%360)+360)%360;return Math.floor(L/(360/27));}
 const STATUS_COL={fresh:"#1E9E5A",stale:"#F2A31B",offline:"#2A2A2E"};
 function drawWay(o){
-  o=o||{};const S=o.size||420,cx=S/2,cy=S/2,R=S/2-6,r0=R*.22,r1=R*.80,bw=(r1-r0)/4;
+  o=o||{};const S=o.size||420,cx=S/2,cy=S/2,R=S/2-6,r0=R*.30,r1=R*.80,bw=(r1-r0)/4;
   const st=o.status||"fresh",col=STATUS_COL[st],F="font-family=\"DM Sans,system-ui,sans-serif\"";
   const you=o.you||null,tg=o.target||null,arrow=o.arrow||null;
   let g=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#C9A24B" stroke="#7A5A14" stroke-width="5"/>`;
@@ -793,11 +793,20 @@ function drawWay(o){
   if(tg&&st==="fresh"){const [x,y]=pol(cx,cy,r0+(tg[0]-.5)*bw,(tg[1]-1)*45);g+=`<text x="${f1(x)}" y="${f1(y+5)}" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" ${F}>★</text>`;}
   if(you){const [x,y]=pol(cx,cy,r0+(you[0]-.5)*bw,(you[1]-1)*45);
     g+=`<path d="${sec(cx,cy,r0+(you[0]-1)*bw+3,r0+you[0]*bw-3,(you[1]-1)*45-19,(you[1]-1)*45+19)}" fill="none" stroke="#C0245B" stroke-width="4"/><circle cx="${f1(x)}" cy="${f1(y)}" r="9" fill="#FFF6D6" stroke="#1F1B16" stroke-width="2.5"/><circle cx="${f1(x)}" cy="${f1(y)}" r="3" fill="#1F1B16"/>`;}
-  { // centre glow: how far to trust the Register. Steady green = fresh, pulsing amber = out of date, dark = no signal
-    const rc=r0*.82;g+=`<circle cx="${cx}" cy="${cy}" r="${rc+7}" fill="#2B2A30" stroke="#7A5A14" stroke-width="2"/><circle ${st==="stale"?'class="wd-pulse" ':''}cx="${cx}" cy="${cy}" r="${rc}" fill="${st==="offline"?"#17171B":"#2B2A30"}" stroke="${col}" stroke-width="7"/>`;
-    // the four arrows live inside the glow: out (up), in (down), clockwise (right), anticlockwise (left). The next move is lit white. No text, no screen.
-    [["out",0,-.52],["in",0,.52],["clockwise",.52,0],["anticlockwise",-.52,0]].forEach(([m,dx,dy])=>{const on=arrow===m&&(st!=="offline"||o.lastKnown);
-      g+=`<text x="${f1(cx+dx*rc)}" y="${f1(cy+dy*rc+7)}" text-anchor="middle" font-size="21" font-weight="800" fill="${on?"#FFFFFF":"#55535C"}" ${F}>${ARROWS[m][0]}</text>`;});}
+  { // centre: the trust light (how far to trust the Register) with the four direction arrows inside it.
+    // Steady green = fresh, pulsing amber = out of date, dark = no signal. The next move is the one arrow lit white.
+    const rc=r0*.93,gc=st==="offline"?"#4A4950":col,pc=st==="stale"?'class="wd-pulse" ':'';
+    g+=`<circle ${pc}cx="${cx}" cy="${cy}" r="${rc+15}" fill="${gc}" opacity="${st==="offline"?0:.28}"/>`;
+    g+=`<circle cx="${cx}" cy="${cy}" r="${rc+5}" fill="#1F1E24" stroke="#7A5A14" stroke-width="2"/>`;
+    g+=`<circle ${pc}cx="${cx}" cy="${cy}" r="${rc}" fill="${st==="offline"?"#141418":"#26252B"}" stroke="${gc}" stroke-width="${st==="offline"?3:8}"/>`;
+    const sc=(rc/40)*1.25,AS={out:'<path d="M0,-9 L7.5,-1 H2.6 V8 H-2.6 V-1 H-7.5 Z" fill="C"/>',in:'<path d="M0,9 L7.5,1 H2.6 V-8 H-2.6 V1 H-7.5 Z" fill="C"/>',
+      clockwise:'<path d="M-2,-7.5 A7.5,7.5 0 1 1 -2,7.5" fill="none" stroke="C" stroke-width="3" stroke-linecap="round"/><path d="M2.2,3.4 L-2.4,7.6 L2.2,11.6" fill="none" stroke="C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+      anticlockwise:'<path d="M2,-7.5 A7.5,7.5 0 1 0 2,7.5" fill="none" stroke="C" stroke-width="3" stroke-linecap="round"/><path d="M-2.2,3.4 L2.4,7.6 L-2.2,11.6" fill="none" stroke="C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'};
+    [["out",0,-.5],["in",0,.5],["clockwise",.5,0],["anticlockwise",-.5,0]].forEach(([m,dx,dy])=>{const on=arrow===m&&(st!=="offline"||o.lastKnown);
+      const c=on?"#FFFFFF":"#5C5B63";
+      g+=`<g transform="translate(${f1(cx+dx*rc)},${f1(cy+dy*rc)}) scale(${f1(sc)})">${on?`<circle r="12" fill="#FFFFFF" opacity=".16"/>`:""}${AS[m].replace(/C/g,c).replace(/fill="none"/g,'fill="none"')}</g>`;});
+    g+=`<circle cx="${cx}" cy="${cy}" r="${f1(rc*.12)}" fill="${gc}" opacity="${st==="offline"?.5:.9}"/>`;
+  }
   ANCHORS.forEach(a=>{const [x,y]=pol(cx,cy,r0+(a.r-.5)*bw,(a.n-1)*45+(a.k==="t"?-12:a.k==="b"?10:0));
     g+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="10" fill="#fff" stroke="#1E7B4E" stroke-width="3.5"/><text x="${f1(x)}" y="${f1(y+4)}" text-anchor="middle" font-size="11" font-weight="800" fill="#12301F" ${F}>${{b:"B",t:"T",w:"W"}[a.k]}</text>`;});
   DCS.forEach(([r,n])=>{const [x,y]=pol(cx,cy,r0+(r-.5)*bw,(n-1)*45);g+=`<g transform="translate(${f1(x)},${f1(y)})"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#15151A" stroke="#fff" stroke-width="2"/><path d="M1.6,-6 L-3.6,1.4 H-0.4 L-2,6.4 L4,-1.4 H0.8 Z" fill="#FFD21F"/></g>`;});
@@ -811,7 +820,14 @@ function drawWay(o){
     g+=`<circle cx="${sx}" cy="${cy+14}" r="16" fill="#B4532A" stroke="#7A5A14" stroke-width="3"/><circle cx="${sx}" cy="${cy+14}" r="6" fill="#F6E3A8"/>`;
     g+=`<rect x="${sx-13}" y="${cy+46}" width="26" height="26" rx="5" fill="#C9A24B" stroke="#7A5A14" stroke-width="3"/><path d="M${sx-8},${cy+54} H${sx+8} M${sx-8},${cy+59} H${sx+8} M${sx-8},${cy+64} H${sx+8}" stroke="#7A5A14" stroke-width="1.5"/>`;
   }
-  return `<svg viewBox="0 0 ${S+56} ${S}" style="overflow:visible" role="img" aria-label="${o.aria||"Way Dial"}">${g}</svg>`;
+  { // readout under the dial: what the centre is saying, in words, for the walkthrough
+    const lab={fresh:["","Green · trust it"],stale:["","Amber · check first"],offline:["","Dark · no signal"]}[st]||["",""];
+    const mv=arrow&&(st!=="offline"||o.lastKnown)?({out:"↑ Out",in:"↓ In",clockwise:"↻ Clockwise",anticlockwise:"↺ Anticlockwise"}[arrow]):"No arrow lit";
+    const y=S+14,w1=S*.5-6,x2=S*.5+6;
+    g+=`<rect x="0" y="${y}" width="${f1(w1)}" height="38" rx="19" fill="#26252B"/><circle ${st==="stale"?'class="wd-pulse" ':''}cx="22" cy="${y+19}" r="8" fill="${st==="offline"?"#6A6970":col}"/><text x="38" y="${y+16}" font-size="10" font-weight="700" letter-spacing="1" fill="#C4E86B" ${F}>TRUST LIGHT</text><text x="38" y="${y+31}" font-size="13" font-weight="700" fill="#fff" ${F}>${lab[1]}</text>`;
+    g+=`<rect x="${f1(x2)}" y="${y}" width="${f1(S-x2)}" height="38" rx="19" fill="#26252B"/><text x="${f1(x2+18)}" y="${y+16}" font-size="10" font-weight="700" letter-spacing="1" fill="#C4E86B" ${F}>NEXT MOVE</text><text x="${f1(x2+18)}" y="${y+31}" font-size="13" font-weight="700" fill="#fff" ${F}>${mv}</text>`;
+  }
+  return `<svg viewBox="0 0 ${S+56} ${S+56}" style="overflow:visible" role="img" aria-label="${o.aria||"Way Dial"}">${g}</svg>`;
 }
 
 /* ---------- speech, sound, haptics ---------- */
@@ -878,12 +894,23 @@ function drawCity(o){
   const GL={tree:`<circle cy="-3" r="5.5" fill="#2E8B57"/><rect x="-1.6" y="1" width="3.2" height="7" fill="#6B4A2B"/>`,drop:`<path d="M0,-8 C5.5,-2 6.5,1 0,6.5 C-6.5,1 -5.5,-2 0,-8Z" fill="#2B7FD0"/>`,well:`<rect x="-6.5" y="-6.5" width="13" height="13" fill="none" stroke="#6B4A2B" stroke-width="2.5"/><circle r="3" fill="#2B7FD0"/>`};
   [["Banyan",3,8,"tree"],["Old Tank",3,1,"drop"],["Step-well",2,3,"well"]].forEach(([t,r,n,gl])=>{const [x,y]=cpos(r,n,.5,gl==="well"?-.12:0);
     g+=`<g transform="translate(${f1(x)},${f1(y)})"><circle r="15" fill="#fff" stroke="#1E7B4E" stroke-width="4.5"/>${GL[gl]}${o.labels!==false?`<text y="-21" text-anchor="middle" font-size="12" font-weight="800" fill="#12301F" ${F} paint-order="stroke" stroke="#FFFDF8" stroke-width="3.5">${t}</text>`:""}</g>`;});
-  g+=`<circle cx="${cx}" cy="${cy}" r="${r0-3}" fill="#9BB68C" stroke="#4F6B46" stroke-width="2"/><polygon points="${cx},${cy-12} ${cx+12},${cy+8} ${cx-12},${cy+8}" fill="#4F6B46"/>`;
+  { // centre: the dial's convention — trust light (green fresh, pulsing amber out of date, dark no signal) with the four direction arrows; the next move is lit white
+    const st=o.status||"fresh",col=STATUS_COL[st],gc=st==="offline"?"#4A4950":col,pc=st==="stale"?'class="wd-pulse" ':'',rc=r0-7,arrow=o.arrow||null;
+    g+=`<circle ${pc}cx="${cx}" cy="${cy}" r="${r0-1}" fill="${gc}" opacity="${st==="offline"?0:.28}"/>`;
+    g+=`<circle cx="${cx}" cy="${cy}" r="${rc+4}" fill="#1F1E24" stroke="#7A5A14" stroke-width="1.5"/>`;
+    g+=`<circle ${pc}cx="${cx}" cy="${cy}" r="${rc}" fill="${st==="offline"?"#141418":"#26252B"}" stroke="${gc}" stroke-width="${st==="offline"?2:5}"/>`;
+    const sc=(rc/40)*1.3,AS={out:'<path d="M0,-9 L7.5,-1 H2.6 V8 H-2.6 V-1 H-7.5 Z" fill="C"/>',in:'<path d="M0,9 L7.5,1 H2.6 V-8 H-2.6 V1 H-7.5 Z" fill="C"/>',
+      clockwise:'<path d="M-2,-7.5 A7.5,7.5 0 1 1 -2,7.5" fill="none" stroke="C" stroke-width="3" stroke-linecap="round"/><path d="M2.2,3.4 L-2.4,7.6 L2.2,11.6" fill="none" stroke="C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+      anticlockwise:'<path d="M2,-7.5 A7.5,7.5 0 1 0 2,7.5" fill="none" stroke="C" stroke-width="3" stroke-linecap="round"/><path d="M-2.2,3.4 L2.4,7.6 L-2.2,11.6" fill="none" stroke="C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'};
+    [["out",0,-.52],["in",0,.52],["clockwise",.52,0],["anticlockwise",-.52,0]].forEach(([m,dx,dy])=>{const on=arrow===m&&st!=="offline";
+      g+=`<g transform="translate(${f1(cx+dx*rc)},${f1(cy+dy*rc)}) scale(${f1(sc)})">${AS[m].replace(/C/g,on?"#FFFFFF":"#6A6970")}</g>`;});
+    g+=`<circle cx="${cx}" cy="${cy}" r="3" fill="${gc}"/>`;
+  }
   if(o.nums!==false){
     for(let r=1;r<=4;r++){const [x,y]=pol(cx,cy,r0+(r-.5)*bw,22.5);g+=`<text x="${f1(x)}" y="${f1(y+3)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7A5A14" ${F}>R${r}</text>`;}
     for(let n=1;n<=8;n++){const a=(n-1)*45,[x,y]=pol(cx,cy,R+17,a);g+=`<path d="${sec(cx,cy,R+6,R+29,a-22.5+.9,a+22.5-.9)}" fill="#56626D"/><text x="${f1(x)}" y="${f1(y+4.5)}" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" ${F}>${n}</text>`;}
   }
-  return `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="${o.aria||"Map of the city: four rings around the Centre Hill, eight notches like a clock."}">${g}${o.items||""}</svg>`;
+  return `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="${o.aria||"Map of the city: four rings around the centre, eight notches like a clock."}">${g}${o.items||""}</svg>`;
 }
 /* ---------- legends ---------- */
 const SW={cell:c=>`<i class="sw" style="background:${c}"></i>`,anchor:`<i class="sw sw-anchor"></i>`,dc:`<i class="sw sw-dc"></i>`,dash:`<i class="sw sw-dash"></i>`,k:`<i class="sw sw-k">A</i>`,ph:`<i class="sw sw-ph"></i>`,home:`<i class="sw sw-home"></i>`};
@@ -957,7 +984,7 @@ const WS=[
  txt:()=>`<p class="say">A brass pocket instrument with <b>no screen and no writing on its face</b>. It only <b>listens</b> to the Register's broadcast and never sends anything.</p>
   <ul class="plain"><li><b>Centre glow</b>: steady green = fresh, pulsing amber = out of date, dark = no signal.</li>
   <li><b>Rim of 27 lights</b>: one light is lit, the Moon's star patch today. It never shows status.</li>
-  <li><b>Window</b>: four arrows. The lit one is your next move.</li>
+  <li><b>Arrows in the centre</b>: four arrows sit inside the trust light. The one lit white is your next move.</li>
   <li><b>Memory</b>: it keeps up to 8 places by their <b>ID</b>, on the device. Hold it against a door tag to save one.</li>
   <li><b>Copper button (read)</b>: press to hear the current item. Press twice for the next item. Hold to hear the instructions aloud.</li>
   <li><b>Brass button (mode)</b>: changes what the dial tells you. Four modes, shown by four lights you can feel: circle = <b>my places</b>, square = <b>around me</b> (anchors, data centres, bus and tram stops, places nearby), triangle = <b>status</b> (Register, tokens, canal, transit), diamond = <b>how I travel</b>.</li>
@@ -1133,8 +1160,8 @@ function dayMap(){
   if(differ&&i>=6){const [x,y]=cpos(rc[0],rc[1],.5);items+=item("pharm",x,y,{dashed:true,col:"#B23A3A",label:"Register says",ly:24,fs:9.5,lc:"#B23A3A"});}
   const [hx,hy]=cpos(START[0],START[1],.5);items+=item("home",hx,hy,{});
   const [kx,ky]=cpos(pos.c[0],pos.c[1],.5,i===5||i===7||i===9?.2:.0);items+=item("kamala",kx,ky,{id:"kam"});
-  let route=null;if(i>=4&&i<=9&&!(i===9&&S.home)){const tgt=i===9?START:cellOf(KAMALA_ID,R.status==="offline"?2:R.stage);const rt=plan(pos.c,tgt,i>=4?(S.mode==="ferry"&&!ENV.canal?"walk":S.mode):"walk");route=rt?rt.cells:null;}
-  return drawCity({items,canal:i>=1,ghostBridge:(i===6||i===7)&&!S.keeper?2:null,route,aria:`City map. Arjun is ${pos.t}.`});
+  let route=null,arw=null;if(i>=4&&i<=9&&!(i===9&&S.home)){const tgt=i===9?START:cellOf(KAMALA_ID,R.status==="offline"?2:R.stage);const rt=plan(pos.c,tgt,i>=4?(S.mode==="ferry"&&!ENV.canal?"walk":S.mode):"walk");route=rt?rt.cells:null;arw=rt?nextMove(rt):null;}
+  return drawCity({items,status:R.status,arrow:arw,canal:i>=1,ghostBridge:(i===6||i===7)&&!S.keeper?2:null,route,aria:`City map. Arjun is ${pos.t}.`});
 }
 function dayLegend(){return LEG.day+LEG.route+LEG.fixed;}
 function wayDay(){
